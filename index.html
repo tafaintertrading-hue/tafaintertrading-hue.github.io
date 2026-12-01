@@ -59,6 +59,26 @@
   .spin{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;animation:s 1s linear infinite;vertical-align:-3px;margin-right:6px}
   @keyframes s{to{transform:rotate(360deg)}}
   footer{text-align:center;margin-top:18px}
+  .tabs{display:flex;gap:6px;margin-top:12px}
+  .tabs button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:10px;font:inherit;font-weight:600;font-size:15px;padding:9px 4px;color:var(--muted);cursor:pointer;position:relative}
+  .tabs button.on{border-color:var(--teal);background:var(--teal);color:#fff}
+  .tabs .badge{position:absolute;top:-7px;right:-4px;background:var(--out);color:#fff;font-size:11px;border-radius:20px;padding:0 6px}
+  select,textarea,input[type=date]{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fffdf9}
+  textarea{min-height:70px;resize:vertical}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .seg{display:flex;gap:6px}
+  .seg button{flex:1;padding:9px 4px;border:1.5px solid var(--line);background:#fff;border-radius:10px;font:inherit;font-size:14px;cursor:pointer}
+  .seg button.on{border-color:var(--teal);background:#e6f0ef;color:var(--teal);font-weight:700}
+  .bal{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .bal div{background:var(--cream);border-radius:10px;padding:8px 4px;text-align:center;font-size:12px;color:var(--muted);line-height:1.3}
+  .bal b{display:block;font-size:20px;color:var(--teal)}
+  .hint{margin-top:10px;padding:10px 12px;border-radius:10px;background:#f4f7f6;font-size:14px;color:var(--muted)}
+  .msg.ok{display:block;background:#e3f2e7;color:#1f6b45}
+  .req{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+  .req .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .st{font-size:12px;font-weight:700;padding:2px 10px;border-radius:20px;white-space:nowrap}
+  .st-w{background:#fff3cd;color:#9a6a00}.st-o{background:#e3f2e7;color:var(--in)}.st-n{background:#fbe9e7;color:var(--bad)}.st-c{background:#eee;color:#777}
+  .linkbtn{border:0;background:none;color:var(--bad);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;padding:0;margin-top:4px}
 </style>
 </head>
 <body>
@@ -90,6 +110,43 @@
         <div><b id="uName"></b><div class="muted" id="uId"></div></div>
         <span class="tag" id="uType"></span>
       </div>
+      <div class="tabs" id="tabs">
+        <button class="on" data-t="tClock">ลงเวลา</button><button data-t="tLeave">ขอลา</button><button data-t="tMine">คำขอของฉัน<span class="badge hidden" id="mineBadge"></span></button>
+      </div>
+    </div>
+
+    <div id="tLeave" class="hidden">
+      <div class="card">
+        <h3>สิทธิ์ลาคงเหลือปีนี้ (วัน)</h3>
+        <div class="bal" id="bal"><div>กำลังโหลด…</div></div>
+        <div class="muted" id="annualNote" style="margin-top:6px"></div>
+      </div>
+      <div class="card">
+        <label for="lvType">ประเภทการลา</label>
+        <select id="lvType"><option value="sick">ลาป่วย</option><option value="personal">ลากิจ</option><option value="annual">ลาพักร้อน</option><option value="unpaid">ลาไม่รับค่าจ้าง</option></select>
+        <label>ช่วงเวลา</label>
+        <div class="seg" id="lvPart"><button class="on" data-v="full">เต็มวัน</button><button data-v="am">ครึ่งเช้า</button><button data-v="pm">ครึ่งบ่าย</button></div>
+        <div class="two">
+          <div><label for="lvFrom">ตั้งแต่</label><input id="lvFrom" type="date"></div>
+          <div id="lvToBox"><label for="lvTo">ถึง</label><input id="lvTo" type="date"></div>
+        </div>
+        <label for="lvWhy">เหตุผล</label>
+        <textarea id="lvWhy" maxlength="500" placeholder="เช่น มีไข้ ไปพบแพทย์"></textarea>
+        <label for="lvFile">แนบไฟล์ (ใบรับรองแพทย์ ฯลฯ) — ไม่บังคับ</label>
+        <input id="lvFile" type="file" accept="image/*,application/pdf" style="font-size:14px">
+        <div class="hint" id="lvHint"></div>
+        <button class="btn" id="lvSend" style="margin-top:14px">ส่งคำขอลา</button>
+        <div class="msg" id="mLeave"></div>
+      </div>
+      <div class="hint" id="lineHint" style="margin-top:12px"></div>
+    </div>
+
+    <div id="tMine" class="hidden">
+      <div class="card"><h3>คำขอลาของฉัน</h3><div id="mineList" class="muted">กำลังโหลด…</div><div class="msg" id="mMine"></div></div>
+    </div>
+
+    <div id="tClock">
+    <div class="card">
       <div class="status" id="geo"><span class="dot"></span><div id="geoTxt">กำลังหาตำแหน่ง…</div></div>
       <div class="photo" id="photoBox">
         <div class="thumb" id="thumb">📷</div>
@@ -112,6 +169,7 @@
     <div class="card">
       <h3>บันทึกวันนี้</h3>
       <ul class="log" id="todayList"></ul>
+    </div>
     </div>
     <footer><button class="btn ghost" id="bLogout" style="width:auto;display:inline-block;padding:8px 22px">ออกจากระบบ</button></footer>
   </section>
@@ -162,7 +220,10 @@ var Demo = (function(){
       var l=logs[e.id]; var last=l[l.length-1];
       if(last && last.action===p.action && now-last.ts<120000) throw new Error('คุณเพิ่งลงเวลา'+p.action+'ไปเมื่อ '+last.time+' แล้ว');
       l.push({action:p.action,time:t,ts:now.getTime(),branch:'Central Embassy',inArea:'ใช่'});
-      return {ok:true,action:p.action,time:t,date:now.toLocaleDateString('th-TH'),branch:'Central Embassy',dist:38,inArea:'ใช่',today:l}; }
+      return {ok:true,action:p.action,time:t,date:now.toLocaleDateString('th-TH'),branch:'Central Embassy',dist:38,inArea:'ใช่',today:l}; },
+    leaveInfo:function(){ return {balances:{sick:{name:'ลาป่วย',quota:30,used:0,pending:0,left:30},personal:{name:'ลากิจ',quota:3,used:0,pending:0,left:3},annual:{name:'ลาพักร้อน',quota:0,used:0,pending:0,left:0},unpaid:{name:'ลาไม่รับค่าจ้าง',quota:null,used:0,pending:0,left:null}},annualFrom:'2027-12-01',requests:[],lineLinked:false,today:new Date().toISOString().slice(0,10)}; },
+    submitLeave:function(){ throw new Error('โหมดตัวอย่าง: ยังไม่บันทึกจริง'); },
+    cancelLeave:function(){ throw new Error('โหมดตัวอย่าง'); }
   };
 })();
 
@@ -208,7 +269,7 @@ function doLogin(){
   }).catch(function(e){ msg('mLogin',e.message); }).then(function(){ busy($('bLogin'),false,'เข้าสู่ระบบ'); });
 }
 
-$('bLogout').onclick=function(){ S.emp=null; S.pin=''; $('pin').value=''; show('vLogin'); $('pin').focus(); };
+$('bLogout').onclick=function(){ LV.loaded=false; LV.info=null; document.querySelector('#tabs [data-t="tClock"]').click(); S.emp=null; S.pin=''; $('pin').value=''; show('vLogin'); $('pin').focus(); };
 
 /* ---------------- ตำแหน่ง ---------------- */
 function dist(a,b,c,d){ var R=6371000,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r; var h=Math.sin(x/2)*Math.sin(x/2)+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)*Math.sin(y/2); return 2*R*Math.asin(Math.sqrt(h)); }
@@ -289,6 +350,87 @@ function renderToday(){
   $('bIn').classList.toggle('suggest',next==='เข้า');
   $('bOut').classList.toggle('suggest',next==='ออก');
 }
+
+/* ---------------- ขอลา ---------------- */
+var LV = {part:'full', info:null, loaded:false};
+var TYPE_NAME = {sick:'ลาป่วย', personal:'ลากิจ', annual:'ลาพักร้อน', unpaid:'ลาไม่รับค่าจ้าง'};
+var NOTICE = {sick:0, personal:3, annual:7, unpaid:3};
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function thK(k){ if(!k) return ''; var p=k.split('-'); return p[2]+'/'+p[1]+'/'+(+p[0]+543); }
+function isoToday(){ var d=new Date(Date.now()+S.offset); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+
+[].forEach.call(document.querySelectorAll('#tabs button'), function(b){ b.onclick=function(){
+  [].forEach.call(document.querySelectorAll('#tabs button'), function(x){ x.classList.toggle('on', x===b); });
+  ['tClock','tLeave','tMine'].forEach(function(id){ $(id).classList.toggle('hidden', id!==b.getAttribute('data-t')); });
+  if (b.getAttribute('data-t')!=='tClock' && !LV.loaded) loadLeave();
+}; });
+
+function loadLeave(){
+  LV.loaded = true;
+  api('leaveInfo', S.emp.id, S.pin).then(renderLeave).catch(function(e){ LV.loaded=false; msg('mLeave', e.message); msg('mMine', e.message); });
+}
+function renderLeave(info){
+  LV.info = info;
+  var b = info.balances, keys=['sick','personal','annual','unpaid'];
+  $('bal').innerHTML = keys.map(function(k){ var x=b[k]; return '<div><b>'+(x.left===null?'–':x.left)+'</b>'+esc(x.name)+(x.pending?'<br><span style="color:#9a6a00">รอ '+x.pending+'</span>':'')+'</div>'; }).join('');
+  $('annualNote').textContent = info.annualFrom && info.annualFrom > info.today ? 'ลาพักร้อนได้ตั้งแต่ '+thK(info.annualFrom)+' (ทำงานครบ 1 ปี)' : '';
+  $('lineHint').innerHTML = info.lineLinked ? '✅ ผูก LINE แล้ว — จะได้รับผลการลาทาง LINE' :
+    'อยากได้รับผลการลาทาง LINE? เพิ่มเพื่อน <b>@025jbqjr</b> แล้วพิมพ์ <b>รหัสพนักงาน เว้นวรรค PIN</b> (เช่น E001 1234)';
+  var pend = info.requests.filter(function(r){return r.status==='รออนุมัติ';}).length;
+  $('mineBadge').textContent = pend; $('mineBadge').classList.toggle('hidden', !pend);
+  var st = {'รออนุมัติ':'st-w','อนุมัติ':'st-o','ไม่อนุมัติ':'st-n','ยกเลิก':'st-c'};
+  $('mineList').innerHTML = info.requests.length ? info.requests.map(function(r){
+    return '<div class="req"><div class="top"><b>'+esc(r.typeName)+' '+r.days+' วัน</b><span class="st '+(st[r.status]||'st-c')+'">'+esc(r.status)+'</span></div>'+
+      '<div class="muted">'+thK(r.from)+(r.to!==r.from?' – '+thK(r.to):'')+(r.part!=='full'?' ('+esc(r.partName)+')':'')+' · '+esc(r.no)+'</div>'+
+      '<div class="muted">'+esc(r.reason)+'</div>'+
+      (r.note?'<div class="muted">HR: '+esc(r.note)+'</div>':'')+
+      (r.status==='รออนุมัติ'?'<button class="linkbtn" data-c="'+esc(r.no)+'">ยกเลิกคำขอ</button>':'')+'</div>';
+  }).join('') : 'ยังไม่มีคำขอลา';
+  [].forEach.call($('mineList').querySelectorAll('[data-c]'), function(btn){ btn.onclick=function(){
+    var no=btn.getAttribute('data-c'); if(!confirm('ยกเลิกคำขอ '+no+' ใช่ไหม?')) return;
+    btn.disabled=true; api('cancelLeave', S.emp.id, S.pin, no).then(function(i){ renderLeave(i); msg('mMine',''); }).catch(function(e){ msg('mMine', e.message); btn.disabled=false; });
+  }; });
+  leaveHint();
+}
+function leaveDaysApprox(){
+  var a=$('lvFrom').value, b=LV.part==='full'?$('lvTo').value:a; if(!a||!b||b<a) return 0;
+  if(LV.part!=='full') return 0.5;
+  return Math.round((new Date(b)-new Date(a))/864e5)+1;
+}
+function leaveHint(){
+  var t=$('lvType').value, n=leaveDaysApprox(), out=[];
+  if(!n){ $('lvHint').textContent='เลือกวันที่ลา'; return; }
+  out.push('ประมาณ '+n+' วัน (ระบบนับเฉพาะวันที่มีกะในตาราง ไม่นับวันหยุด)');
+  var lead=Math.round((new Date($('lvFrom').value)-new Date(isoToday()))/864e5);
+  if(t!=='sick' && lead<NOTICE[t]) out.push('⚠ ควรแจ้งล่วงหน้า '+NOTICE[t]+' วัน — ส่งได้ แต่จะแจ้ง HR ว่ายื่นล่าช้า');
+  if(t==='sick' && lead<-3) out.push('⚠ ลาป่วยย้อนหลังเกิน 3 วัน — HR จะเห็นว่ายื่นล่าช้า');
+  if(t==='sick' && n>=3 && !$('lvFile').files.length) out.push('⚠ ลาป่วยตั้งแต่ 3 วัน ควรแนบใบรับรองแพทย์');
+  var b=LV.info&&LV.info.balances[t]; if(b&&b.left!==null&&n>b.left-b.pending) out.push('⚠ เกินสิทธิ์คงเหลือ ('+Math.max(0,b.left-b.pending)+' วัน)');
+  if(t==='annual'&&LV.info&&LV.info.annualFrom&&$('lvFrom').value<LV.info.annualFrom) out.push('⛔ ลาพักร้อนได้ตั้งแต่ '+thK(LV.info.annualFrom));
+  $('lvHint').textContent=out.join('\n'); $('lvHint').style.whiteSpace='pre-line';
+}
+$('lvFrom').value = isoToday(); $('lvTo').value = isoToday();
+['lvType','lvFrom','lvTo','lvFile'].forEach(function(id){ $(id).addEventListener('change', function(){ if(id==='lvFrom'&&$('lvTo').value<$('lvFrom').value) $('lvTo').value=$('lvFrom').value; leaveHint(); }); });
+$('lvPart').onclick=function(e){ var b=e.target.closest('button'); if(!b) return; LV.part=b.getAttribute('data-v');
+  [].forEach.call($('lvPart').children,function(x){x.classList.toggle('on',x===b);}); $('lvToBox').style.visibility=LV.part==='full'?'visible':'hidden'; leaveHint(); };
+function readFile(f){
+  if(!f) return Promise.resolve(null);
+  if(/^image\//.test(f.type)) return resizeImage(f,1600).then(function(u){ return {name:f.name.replace(/\.\w+$/,'')+'.jpg', dataUrl:u}; });
+  if(f.size>4*1024*1024) return Promise.reject(new Error('ไฟล์ใหญ่เกิน 4 MB'));
+  return new Promise(function(res,rej){ var r=new FileReader(); r.onload=function(){ res({name:f.name, dataUrl:r.result}); }; r.onerror=rej; r.readAsDataURL(f); });
+}
+$('lvSend').onclick=function(){
+  msg('mLeave','');
+  if(!$('lvWhy').value.trim()){ msg('mLeave','กรุณาใส่เหตุผลการลา'); return; }
+  var btn=this; busy(btn,true,'กำลังส่ง…');
+  readFile($('lvFile').files[0]).then(function(file){
+    return api('submitLeave',{id:S.emp.id,pin:S.pin,type:$('lvType').value,from:$('lvFrom').value,to:LV.part==='full'?$('lvTo').value:$('lvFrom').value,part:LV.part,reason:$('lvWhy').value,file:file});
+  }).then(function(info){
+    renderLeave(info);
+    var s=info.submitted; $('lvWhy').value=''; $('lvFile').value='';
+    var m=$('mLeave'); m.className='msg ok'; m.textContent='ส่งคำขอ '+s.no+' ('+s.days+' วัน) แล้ว — รอ HR อนุมัติ'+(s.flags.length?'\nหมายเหตุ: '+s.flags.join(', '):''); m.style.whiteSpace='pre-line';
+  }).catch(function(e){ msg('mLeave', e.message); }).then(function(){ busy(btn,false,'ส่งคำขอลา'); });
+};
 
 function busy(btn,on,text){ btn.disabled=on; btn.innerHTML=on?'<span class="spin"></span>'+text:text; }
 </script>

@@ -28,6 +28,14 @@
   .msg.ok{display:block;background:#e3f2e7;color:#1f6b45}
   a{color:var(--teal);font-weight:600}
   .hidden{display:none}
+  .req{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}
+  .req b{color:var(--ink)} .flag{color:#9a6a00;font-size:13px}
+  .row{display:flex;gap:8px;margin-top:8px}
+  .row .btn{margin-top:0;padding:10px;font-size:15px}
+  .btn.ok{background:#1f8a5b} .btn.no{background:#fff;color:#b3261e;border:1.5px solid #b3261e}
+  .st{font-size:12px;font-weight:700;padding:1px 8px;border-radius:20px;background:#eee}
+  .st-o{background:#e3f2e7;color:#1f6b45}.st-n{background:#fbe9e7;color:#b3261e}
+  .count{display:inline-block;background:#c46a1b;color:#fff;border-radius:20px;font-size:12px;padding:0 8px;margin-left:6px}
 </style>
 </head>
 <body>
@@ -41,6 +49,13 @@
   </section>
 
   <section id="vMain" class="hidden">
+    <div class="card">
+      <h3>คำขอลารออนุมัติ <span class="count hidden" id="pc"></span></h3>
+      <div id="pending" class="muted">กำลังโหลด…</div>
+      <div class="msg" id="m4"></div>
+      <details style="margin-top:12px"><summary class="muted">พิจารณาแล้ว 30 วันล่าสุด</summary><div id="recent"></div></details>
+      <div class="muted" id="lineSt" style="margin-top:12px"></div>
+    </div>
     <div class="card">
       <h3>อัปเดตสรุปการเข้างาน</h3>
       <div class="muted">ระบบจะสร้างชีต "สรุปรายวัน", "สรุปรายคน" และชีตรายคน (👤) ใหม่ตามช่วงที่เลือก · ทุกคืน 23:00 น. ระบบอัปเดตเดือนปัจจุบันให้อัตโนมัติ</div>
@@ -82,7 +97,7 @@ function postApi(fn, args){
     .catch(function(e){ throw new Error(e && /fetch|network/i.test(e.message) ? 'เชื่อมต่ออินเทอร์เน็ตไม่ได้ กรุณาลองใหม่' : e.message); });
 }
 function call(fn){var a=[].slice.call(arguments,1);if(!(window.google&&google.script&&google.script.run))return postApi(fn,a);return new Promise(function(res,rej){var r=google.script.run.withSuccessHandler(res).withFailureHandler(function(e){rej(new Error(e&&e.message||e));});r[fn].apply(r,a);});}
-function show(r){ $('vLogin').classList.add('hidden'); $('vMain').classList.remove('hidden'); $('sheet').href=r.sheetUrl; $('last').textContent=r.last||'ยังไม่เคยสรุป'; }
+function show(r){ if($('vMain').classList.contains('hidden')) setTimeout(loadLeaves,0); $('vLogin').classList.add('hidden'); $('vMain').classList.remove('hidden'); $('sheet').href=r.sheetUrl; $('last').textContent=r.last||'ยังไม่เคยสรุป'; }
 $('bLogin').onclick=function(){ PW=$('pw').value.trim(); msg('m1',''); this.disabled=true; var b=this;
   call('hrLogin',PW).then(show).catch(function(e){msg('m1',e.message);}).then(function(){b.disabled=false;}); };
 $('pw').onkeydown=function(e){ if(e.key==='Enter') $('bLogin').click(); };
@@ -92,6 +107,35 @@ $('pw').onkeydown=function(e){ if(e.key==='Enter') $('bLogin').click(); };
   call('hrRefresh',PW,m,$('f').value,$('t').value).then(function(r){ show(r); msg('m2','อัปเดตเรียบร้อย — เปิด Google Sheet เพื่อดูผล',true); })
    .catch(function(e){msg('m2',e.message);}).then(function(){ [].forEach.call(all,function(x){x.disabled=false;}); b.textContent=label; });
 };});
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function thK(k){ var p=String(k).split('-'); return p.length===3? p[2]+'/'+p[1]+'/'+(+p[0]+543) : k; }
+function dateTxt(r){ return thK(r.from)+(r.to!==r.from?' – '+thK(r.to):'')+(r.part!=='full'?' ('+esc(r.partName)+')':''); }
+function loadLeaves(){ call('hrLeaves',PW).then(renderLeaves).catch(function(e){ msg('m4',e.message); }); }
+function renderLeaves(d){
+  $('pc').textContent=d.pending.length; $('pc').classList.toggle('hidden',!d.pending.length);
+  $('pending').innerHTML = d.pending.length ? d.pending.map(function(r){
+    return '<div class="req"><div><b>'+esc(r.no)+' · '+esc(r.name)+'</b> <span class="muted">'+esc(r.branch)+'</span></div>'+
+      '<div>'+esc(r.typeName)+' '+r.days+' วัน · '+dateTxt(r)+'</div>'+
+      '<div class="muted">เหตุผล: '+esc(r.reason)+' · ยื่น '+esc(r.submitted)+(r.file?' · <a href="'+esc(r.file)+'" target="_blank">ไฟล์แนบ</a>':'')+'</div>'+
+      r.flags.map(function(f){return '<div class="flag">⚠ '+esc(f)+'</div>';}).join('')+
+      '<input placeholder="หมายเหตุ / เหตุผล (ไม่บังคับ)" data-n="'+esc(r.no)+'" style="margin-top:8px;font-size:15px">'+
+      '<div class="row"><button class="btn ok" data-a="1" data-no="'+esc(r.no)+'">อนุมัติ</button><button class="btn no" data-a="0" data-no="'+esc(r.no)+'">ไม่อนุมัติ</button></div></div>';
+  }).join('') : 'ไม่มีคำขอรออนุมัติ';
+  $('recent').innerHTML = d.recent.map(function(r){
+    return '<div class="req"><b>'+esc(r.no)+' · '+esc(r.name)+'</b> <span class="st '+(r.status==='อนุมัติ'?'st-o':r.status==='ไม่อนุมัติ'?'st-n':'')+'">'+esc(r.status)+'</span>'+
+      '<div class="muted">'+esc(r.typeName)+' '+r.days+' วัน · '+dateTxt(r)+' · '+esc(r.approver)+' '+esc(r.decided)+(r.note?' · '+esc(r.note):'')+'</div></div>';
+  }).join('') || '<div class="muted">-</div>';
+  var L=d.line;
+  $('lineSt').innerHTML='LINE: '+(L.token?'✅ token':'⛔ ยังไม่ใส่ token')+' · '+(L.group?'✅ กลุ่ม HR':'⛔ ยังไม่ตั้งกลุ่ม HR')+' · ผู้อนุมัติ '+L.approvers+' คน · พนักงานผูก LINE '+L.linked+' คน';
+  [].forEach.call($('pending').querySelectorAll('[data-no]'),function(b){ b.onclick=function(){
+    var no=b.getAttribute('data-no'), ok=b.getAttribute('data-a')==='1';
+    var note=$('pending').querySelector('[data-n="'+no+'"]').value;
+    if(!ok && !note && !confirm('ไม่อนุมัติโดยไม่ระบุเหตุผล?')) return;
+    [].forEach.call($('pending').querySelectorAll('button'),function(x){x.disabled=true;});
+    call('hrDecide',PW,no,ok,note).then(function(d2){ renderLeaves(d2); msg('m4',(ok?'อนุมัติ ':'ไม่อนุมัติ ')+no+' แล้ว'+(L.token?' · แจ้งพนักงานทาง LINE (ถ้าผูกไว้)':''),true); })
+      .catch(function(e){ msg('m4',e.message); loadLeaves(); });
+  }; });
+}
 [].forEach.call(document.querySelectorAll('[data-r]'),function(b){ b.onclick=function(){
   var all=document.querySelectorAll('[data-r]'); [].forEach.call(all,function(x){x.disabled=true;}); var label=b.textContent; b.textContent='กำลังสร้าง…'; msg('m3','');
   call('hrCreateRoster',PW,b.getAttribute('data-r')).then(function(r){ show(r); msg('m3',r.msg,true); })
