@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HR - สรุปการเข้างาน</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--teal:#0f4f4f;--cream:#f6efe2;--ink:#1d2b2b;--muted:#6b7a7a;--line:#e4dccd;--bad:#b3261e}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Sarabun',system-ui,sans-serif;background:var(--cream);color:var(--ink)}
+  header{background:var(--teal);color:#fff;padding:20px 16px;text-align:center}
+  header b{letter-spacing:.3em;font-size:20px}
+  header div{font-size:13px;opacity:.8}
+  .wrap{max-width:520px;margin:0 auto;padding:16px}
+  .card{background:#fff;border-radius:14px;padding:18px;margin-top:14px;box-shadow:0 4px 16px rgba(15,79,79,.08)}
+  h3{color:var(--teal);font-size:16px;margin-bottom:10px}
+  label{display:block;font-size:14px;color:var(--muted);margin:8px 0 4px}
+  input{width:100%;font:inherit;font-size:17px;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px}
+  .btn{display:block;width:100%;border:0;border-radius:11px;font:inherit;font-weight:700;font-size:16px;padding:13px;margin-top:10px;cursor:pointer;color:#fff;background:var(--teal)}
+  .btn.alt{background:#fff;color:var(--teal);border:1.5px solid var(--teal)}
+  .btn:disabled{opacity:.5}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .muted{color:var(--muted);font-size:13px}
+  .msg{margin-top:12px;padding:11px;border-radius:10px;font-size:15px;display:none}
+  .msg.err{display:block;background:#fbe9e7;color:var(--bad)}
+  .msg.ok{display:block;background:#e3f2e7;color:#1f6b45}
+  a{color:var(--teal);font-weight:600}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<header><b>ALBERO</b><div>HR · สรุปการเข้างาน</div></header>
+<div class="wrap">
+  <section id="vLogin" class="card">
+    <label for="pw">รหัสผ่าน HR</label>
+    <input id="pw" type="password" inputmode="numeric">
+    <button class="btn" id="bLogin">เข้าสู่ระบบ</button>
+    <div class="msg" id="m1"></div>
+  </section>
+
+  <section id="vMain" class="hidden">
+    <div class="card">
+      <h3>อัปเดตสรุปการเข้างาน</h3>
+      <div class="muted">ระบบจะสร้างชีต "สรุปรายวัน", "สรุปรายคน" และชีตรายคน (👤) ใหม่ตามช่วงที่เลือก · ทุกคืน 23:00 น. ระบบอัปเดตเดือนปัจจุบันให้อัตโนมัติ</div>
+      <button class="btn" data-m="lastMonth">เดือนที่แล้ว (รอบเงินเดือน)</button>
+      <button class="btn" data-m="otRound">รอบ OT (26 – 25)</button>
+      <button class="btn alt" data-m="thisMonth">เดือนนี้ (ถึงวันนี้)</button>
+      <h3 style="margin-top:18px">เลือกช่วงวันที่เอง</h3>
+      <div class="two">
+        <div><label for="f">ตั้งแต่</label><input id="f" type="date"></div>
+        <div><label for="t">ถึง</label><input id="t" type="date"></div>
+      </div>
+      <button class="btn alt" data-m="custom">สรุปช่วงนี้</button>
+      <div class="msg" id="m2"></div>
+    </div>
+    <div class="card">
+      <h3>ดูผล</h3>
+      <div class="muted" id="last"></div>
+      <p style="margin-top:10px"><a id="sheet" href="#" target="_blank">เปิด Google Sheet ระบบลงเวลา ↗</a></p>
+    </div>
+  </section>
+</div>
+<script>
+var $=function(i){return document.getElementById(i)}, PW='';
+function msg(id,t,ok){var m=$(id);m.textContent=t||'';m.className='msg'+(t?(ok?' ok':' err'):'');}
+var API_URL = 'https://script.google.com/macros/s/AKfycbzji_6uIka3OL8wZwh_cbQeqrMkm91MprtjCHuOBgKQjzcM2VlsPCi01VRNHCdU69Pw/exec';
+function postApi(fn, args){
+  return fetch(API_URL, {method:'POST', body: JSON.stringify({fn:fn, args:args})})
+    .then(function(r){ if(!r.ok) throw new Error('เชื่อมต่อระบบไม่ได้ (' + r.status + ')'); return r.json(); })
+    .then(function(j){ if(!j.ok) throw new Error(j.error || 'เกิดข้อผิดพลาด'); return j.data; })
+    .catch(function(e){ throw new Error(e && /fetch|network/i.test(e.message) ? 'เชื่อมต่ออินเทอร์เน็ตไม่ได้ กรุณาลองใหม่' : e.message); });
+}
+function call(fn){var a=[].slice.call(arguments,1);if(!(window.google&&google.script&&google.script.run))return postApi(fn,a);return new Promise(function(res,rej){var r=google.script.run.withSuccessHandler(res).withFailureHandler(function(e){rej(new Error(e&&e.message||e));});r[fn].apply(r,a);});}
+function show(r){ $('vLogin').classList.add('hidden'); $('vMain').classList.remove('hidden'); $('sheet').href=r.sheetUrl; $('last').textContent=r.last||'ยังไม่เคยสรุป'; }
+$('bLogin').onclick=function(){ PW=$('pw').value.trim(); msg('m1',''); this.disabled=true; var b=this;
+  call('hrLogin',PW).then(show).catch(function(e){msg('m1',e.message);}).then(function(){b.disabled=false;}); };
+$('pw').onkeydown=function(e){ if(e.key==='Enter') $('bLogin').click(); };
+[].forEach.call(document.querySelectorAll('[data-m]'),function(b){ b.onclick=function(){
+  var m=b.getAttribute('data-m'); if(m==='custom'&&(!$('f').value||!$('t').value)){msg('m2','กรุณาเลือกวันที่ให้ครบ');return;}
+  var all=document.querySelectorAll('[data-m]'); [].forEach.call(all,function(x){x.disabled=true;}); var label=b.textContent; b.textContent='กำลังสรุป…'; msg('m2','');
+  call('hrRefresh',PW,m,$('f').value,$('t').value).then(function(r){ show(r); msg('m2','อัปเดตเรียบร้อย — เปิด Google Sheet เพื่อดูผล',true); })
+   .catch(function(e){msg('m2',e.message);}).then(function(){ [].forEach.call(all,function(x){x.disabled=false;}); b.textContent=label; });
+};});
+</script>
+</body>
+</html>
