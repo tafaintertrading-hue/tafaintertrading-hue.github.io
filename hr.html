@@ -56,6 +56,15 @@
       <div class="msg" id="m2"></div>
     </div>
     <div class="card">
+      <h3>ตารางกะ</h3>
+      <div class="muted">สร้างชีต "ตารางกะ" ของเดือน มีรายชื่อพนักงานและช่องทุกวัน ให้เลือกรหัสกะ (จากชีต "กะ") หรือ หยุด / ลา · ถ้ามีการเปลี่ยนกะกะทันหัน แก้ช่องของวันนั้นในชีตได้เลย</div>
+      <div class="two">
+        <button class="btn alt" data-r="this">สร้างตารางกะเดือนนี้</button>
+        <button class="btn alt" data-r="next">สร้างตารางกะเดือนหน้า</button>
+      </div>
+      <div class="msg" id="m3"></div>
+    </div>
+    <div class="card">
       <h3>ดูผล</h3>
       <div class="muted" id="last"></div>
       <p style="margin-top:10px"><a id="sheet" href="#" target="_blank">เปิด Google Sheet ระบบลงเวลา ↗</a></p>
@@ -82,6 +91,11 @@ $('pw').onkeydown=function(e){ if(e.key==='Enter') $('bLogin').click(); };
   var all=document.querySelectorAll('[data-m]'); [].forEach.call(all,function(x){x.disabled=true;}); var label=b.textContent; b.textContent='กำลังสรุป…'; msg('m2','');
   call('hrRefresh',PW,m,$('f').value,$('t').value).then(function(r){ show(r); msg('m2','อัปเดตเรียบร้อย — เปิด Google Sheet เพื่อดูผล',true); })
    .catch(function(e){msg('m2',e.message);}).then(function(){ [].forEach.call(all,function(x){x.disabled=false;}); b.textContent=label; });
+};});
+[].forEach.call(document.querySelectorAll('[data-r]'),function(b){ b.onclick=function(){
+  var all=document.querySelectorAll('[data-r]'); [].forEach.call(all,function(x){x.disabled=true;}); var label=b.textContent; b.textContent='กำลังสร้าง…'; msg('m3','');
+  call('hrCreateRoster',PW,b.getAttribute('data-r')).then(function(r){ show(r); msg('m3',r.msg,true); })
+   .catch(function(e){msg('m3',e.message);}).then(function(){ [].forEach.call(all,function(x){x.disabled=false;}); b.textContent=label; });
 };});
 </script>
 </body>
